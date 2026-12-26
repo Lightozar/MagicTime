@@ -9,6 +9,11 @@ public class ClockEngine {
  public boolean arm(){if(running||rewinding||target<0)return false;armed=true;farSeen=!near;return true;}
  public void cancel(){armed=false;}
  public void proximity(boolean n,long now){near=n;if(!armed)return;if(!n){farSeen=true;return;}if(farSeen)fire(now);}
- public void fire(long now){if(!armed||running||rewinding)return;armed=false;from=value;trigger=now+delay;duration=Math.max(900,Math.min(4500,Math.abs(target-from)));rewinding=true;}
- public void tick(long now){if(running)value=base+Math.max(0,now-started);if(rewinding&&now>=trigger){double p=Math.min(1,(now-trigger)/(double)duration);double ease=p*p*(3-2*p);value=from+Math.round((target-from)*ease);if(p>=1){value=target;target=-1;rewinding=false;}}}
+ public void fire(long now){if(!armed||running||rewinding)return;armed=false;from=value;trigger=now+delay;long distance=Math.abs(target-from);
+  // Give the motion enough time to visibly accelerate and then ease into the target.
+  duration=Math.max(1800,Math.min(7000,1800+distance/3));
+  rewinding=true;}
+ public void tick(long now){if(running)value=base+Math.max(0,now-started);if(rewinding&&now>=trigger){double p=Math.min(1,(now-trigger)/(double)duration);// Quintic smootherstep: zero velocity and acceleration at both ends.
+  double ease=p*p*p*(p*(p*6-15)+10);
+  value=from+Math.round((target-from)*ease);if(p>=1){value=target;target=-1;rewinding=false;}}}
 }
