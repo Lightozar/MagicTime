@@ -11,7 +11,11 @@ public class ClockEngine {
  public void proximity(boolean n,long now){near=n;if(!armed)return;if(!n){farSeen=true;return;}if(farSeen)fire(now);}
  public void fire(long now){if(!armed||running||rewinding)return;armed=false;from=value;trigger=now+delay;long distance=Math.abs(target-from);
   // Give the motion enough time to visibly accelerate and then ease into the target.
-  duration=Math.max(1800,Math.min(7000,1800+distance/3));
+  // Slower, more theatrical correction: even a small error takes several
+  // seconds to correct. Larger gaps take proportionally longer, with a cap.
+  // Quintic smootherstep below gives a gentle start, smooth acceleration,
+  // and a gradual stop without abrupt velocity changes.
+  duration=5000+Math.min(5000,distance/4);
   rewinding=true;}
  public void tick(long now){if(running)value=base+Math.max(0,now-started);if(rewinding&&now>=trigger){double p=Math.min(1,(now-trigger)/(double)duration);// Quintic smootherstep: zero velocity and acceleration at both ends.
   double ease=p*p*p*(p*(p*6-15)+10);
