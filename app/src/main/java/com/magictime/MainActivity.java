@@ -31,10 +31,82 @@ public class MainActivity extends Activity implements SensorEventListener {
   dialog.show();Window w=dialog.getWindow();if(w!=null)w.setLayout(Math.min(dp(310),Math.round(getResources().getDisplayMetrics().widthPixels*.88f)),WindowManager.LayoutParams.WRAP_CONTENT);
  }
 
- class Dial extends View {Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.SUBPIXEL_TEXT_FLAG); final Typeface normalFace=Typeface.create("sans-serif",Typeface.NORMAL); final Typeface digitalFace=Typeface.create("sans-serif-monospace",Typeface.NORMAL); int gold=0xffdca16a;float scale,cx,cy,by;boolean held=false;float dx,dy;Runnable hold=()->{held=true;settings();};Dial(){super(MainActivity.this);setLayerType(View.LAYER_TYPE_HARDWARE,null);setFocusable(true);}
- void color(int c){p.clearShadowLayer();p.setShader(null);p.setColor(c);p.setStyle(Paint.Style.FILL);}void text(Canvas c,String s,float x,float y,float size,int col){color(col);p.setTextSize(size);p.setTypeface(normalFace);p.setTextAlign(Paint.Align.CENTER);c.drawText(s,x,y,p);}
- void digital(Canvas c,String s,float x,float y,float size,int col){color(col);p.setTextSize(size);p.setTypeface(digitalFace);p.setTextAlign(Paint.Align.CENTER);p.setSubpixelText(true);c.drawText(s,x,y,p);}void line(Canvas c,float x,float y,float x2,float y2,int col,float w){color(col);p.setStrokeWidth(w);c.drawLine(x,y,x2,y2,p);}void circle(Canvas c,float x,float y,float r,int col){color(col);c.drawCircle(x,y,r,p);}
- protected void onDraw(Canvas c){e.tick(now());c.drawColor(Color.BLACK);scale=Math.min(getWidth()/320f,getHeight()/560f);cx=getWidth()/2f;cy=getHeight()*.36f;by=getHeight()*.83f;c.save();c.translate(cx,cy);c.scale(scale,scale);p.setShader(new RadialGradient(0,-18,154,new int[]{0xff343434,0xff202020,0xff111111},new float[]{0f,.78f,1f},Shader.TileMode.CLAMP));p.setStyle(Paint.Style.FILL);c.drawCircle(0,0,149,p);p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.2f);p.setColor(0xff55504a);c.drawCircle(0,0,145,p);p.setStyle(Paint.Style.FILL);for(int i=0;i<60;i++){c.save();c.rotate(i*6);line(c,0,-138,0,i%5==0?-126:-133,i%5==0?0xffdddddd:0xff666666,i%5==0?2:1);c.restore();}for(int i=0;i<12;i++){double a=i*Math.PI/6;text(c,String.valueOf(i==0?60:i*5),(float)(115*Math.sin(a)),(float)(5-115*Math.cos(a)),15,Color.WHITE);}digital(c,String.format(Locale.US,"%02d:%02d.%03d",e.value/60000,e.value/1000%60,e.value%1000),0,-45,26,0xfff4f1eb);p.setShader(new RadialGradient(-5,52,40,new int[]{0xff414141,0xff252525,0xff171717},null,Shader.TileMode.CLAMP));p.setStyle(Paint.Style.FILL);c.drawCircle(0,60,35,p);p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(0xff555555);c.drawCircle(0,60,35,p);p.setStyle(Paint.Style.FILL);for(int i=0;i<30;i++){c.save();c.rotate(i*12,0,60);line(c,0,28,0,i%5==0?35:31,0xffaaaaaa,1);c.restore();}for(int i=0;i<6;i++){double a=i*Math.PI/3;text(c,String.valueOf(i==0?30:i*5),(float)(23*Math.sin(a)),(float)(63-23*Math.cos(a)),8,0xffaaaaaa);}c.save();c.rotate(e.value/1800000f*360,0,60);line(c,0,60,0,36,0xffcccccc,1.5f);c.restore();c.save();c.rotate((e.value%60000)/60000f*360);line(c,0,18,0,-128,0xff6f4930,4.2f);line(c,0,16,0,-126,gold,2.2f);c.restore();circle(c,0,0,8,0xff7c5738);circle(c,0,0,5,gold);circle(c,-1.5f,-1.5f,1.5f,0xffffe0b8);c.restore();c.save();c.translate(cx,by);c.scale(scale,scale);p.setShader(new RadialGradient(-5,-7,42,new int[]{0xff4b4b4b,0xff252525,0xff111111},null,Shader.TileMode.CLAMP));p.setStyle(Paint.Style.FILL);c.drawCircle(-95,0,25,p);c.drawCircle(95,0,25,p);p.setShader(null);p.setShader(new RadialGradient(-7,-9,45,new int[]{0xffffd7a4,gold,0xff9a653e},null,Shader.TileMode.CLAMP));c.drawCircle(0,0,34,p);p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(0xff6d523d);c.drawCircle(-95,0,25,p);c.drawCircle(0,0,34,p);c.drawCircle(95,0,25,p);p.setStyle(Paint.Style.FILL);text(c,"⚑",-95,8,25,Color.WHITE);text(c,e.running?"Ⅱ":"▶",0,10,29,Color.WHITE);text(c,"↺",95,9,29,Color.WHITE);if(lap>=0)text(c,String.format(Locale.US,"Круг  %02d:%02d.%03d",lap/60000,lap/1000%60,lap%1000),0,-58,16,0xffaaaaaa);c.restore();postInvalidateOnAnimation();}
- public boolean onTouchEvent(android.view.MotionEvent m){float x=m.getX(),y=m.getY();switch(m.getActionMasked()){case 0:dx=x;dy=y;held=false;if(Math.abs(x-cx)<130*scale&&Math.abs(y-cy)<150*scale)h.postDelayed(hold,2000);return true;case 2:if(Math.hypot(x-dx,y-dy)>20)h.removeCallbacks(hold);return true;case 1:h.removeCallbacks(hold);if(!held&&Math.abs(y-by)<40*scale){float xx=(x-cx)/scale;if(Math.abs(xx)<40)e.toggle(now());else if(Math.abs(xx-95)<35){e.reset();lap=-1;}else if(Math.abs(xx+95)<35&&e.running){e.tick(now());lap=e.value;}}return true;case 3:h.removeCallbacks(hold);return true;}return true;}
+ class Dial extends View {
+  Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.SUBPIXEL_TEXT_FLAG);
+  final Typeface face=Typeface.create("sans-serif",Typeface.NORMAL);
+  final Typeface medium=Typeface.create("sans-serif-medium",Typeface.NORMAL);
+  final Typeface digits=Typeface.MONOSPACE;
+  final int gold=0xffd9a66f;
+  float scale,cx,cy,by,downX,downY;
+  boolean held=false;
+  Runnable hold=()->{held=true;settings();};
+  Dial(){super(MainActivity.this);setLayerType(View.LAYER_TYPE_HARDWARE,null);setFocusable(true);}
+  void fill(int color){p.clearShadowLayer();p.setShader(null);p.setColor(color);p.setStyle(Paint.Style.FILL);}
+  void stroke(int color,float width){p.clearShadowLayer();p.setShader(null);p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(width);p.setStrokeCap(Paint.Cap.ROUND);}
+  void circle(Canvas c,float x,float y,float r,int color){fill(color);c.drawCircle(x,y,r,p);}
+  void line(Canvas c,float x,float y,float x2,float y2,int color,float width){stroke(color,width);c.drawLine(x,y,x2,y2,p);}
+  void label(Canvas c,String s,float x,float y,float size,int color,Typeface type){fill(color);p.setTypeface(type);p.setTextSize(size);p.setTextAlign(Paint.Align.CENTER);p.setSubpixelText(true);c.drawText(s,x,y,p);}
+  void round(Canvas c,float l,float t,float r,float b,float radius,int color){fill(color);c.drawRoundRect(l,t,r,b,radius,radius,p);}
+  void drawButton(Canvas c,float x,float y,int kind,boolean active){
+   fill(0xff141619);p.setShader(new LinearGradient(x-20,y-25,x+20,y+28,0xff292d31,0xff111315,Shader.TileMode.CLAMP));c.drawCircle(x,y,25,p);p.setShader(null);
+   stroke(0xff45413b,1);c.drawCircle(x,y,25,p);
+   int col=active?gold:0xffc7c9cb;
+   if(kind==0){ // lap flag
+    line(c,x-6,y-11,x-6,y+11,col,1.8f);
+    Path flag=new Path();flag.moveTo(x-5,y-10);flag.lineTo(x+8,y-7);flag.lineTo(x+3,y);flag.lineTo(x-5,y-2);flag.close();fill(col);c.drawPath(flag,p);
+   }else if(kind==1){
+    if(active){round(c,x-2,y-10,x+3,y+10,1.5f,Color.WHITE);round(c,x+6,y-10,x+11,y+10,1.5f,Color.WHITE);}
+    else{Path tri=new Path();tri.moveTo(x-6,y-11);tri.lineTo(x+12,y);tri.lineTo(x-6,y+11);tri.close();fill(Color.WHITE);c.drawPath(tri,p);}
+   }else{
+    stroke(col,2.1f);c.drawArc(x-10,y-10,x+10,y+10,-55,295,false,p);
+    Path a=new Path();a.moveTo(x+7,y-12);a.lineTo(x+12,y-11);a.lineTo(x+11,y-5);fill(col);c.drawPath(a,p);
+   }
+  }
+  @Override protected void onDraw(Canvas c){
+   e.tick(now());
+   c.drawColor(0xff08090b);
+   // Soft central glow, kept subtle so the stopwatch remains the focus.
+   p.setShader(new RadialGradient(cx,cy,Math.max(getWidth(),getHeight())*.62f,new int[]{0xff17191c,0xff0b0c0e,0xff070809},null,Shader.TileMode.CLAMP));p.setStyle(Paint.Style.FILL);c.drawRect(0,0,getWidth(),getHeight(),p);p.setShader(null);
+   scale=Math.min(getWidth()/320f,getHeight()/560f);cx=getWidth()/2f;cy=getHeight()*.36f;by=getHeight()*.83f;
+   c.save();c.translate(cx,cy);c.scale(scale,scale);
+   // Bezel and dial face.
+   p.setShader(new RadialGradient(-28,-48,190,new int[]{0xff202327,0xff15181b,0xff0d0f11},new float[]{0f,.72f,1f},Shader.TileMode.CLAMP));p.setStyle(Paint.Style.FILL);c.drawCircle(0,0,148,p);p.setShader(null);
+   stroke(0xff55504a,1.2f);c.drawCircle(0,0,146,p);stroke(0xff292d31,1);c.drawCircle(0,0,141,p);
+   // Minute track and indices.
+   for(int i=0;i<60;i++){c.save();c.rotate(i*6);line(c,0,-135,0,i%5==0?-123:-130,i%5==0?0xffc5a27e:0xff555b60,i%5==0?1.8f:.8f);c.restore();}
+   for(int i=0;i<12;i++){double a=i*Math.PI/6;label(c,String.valueOf(i==0?60:i*5),(float)(112*Math.sin(a)),(float)(5-112*Math.cos(a)),14,i%3==0?0xffd5d6d7:0xffa4a8ab,face);}
+   // Stable digital readout: fixed monospace glyph widths and fixed center anchor.
+   round(c,-91,-67,91,-22,12,0x99101418);
+   stroke(0x553f454b,.8f);c.drawRoundRect(-91,-67,91,-22,12,12,p);
+   String time=String.format(Locale.US,"%02d:%02d.%03d",e.value/60000,e.value/1000%60,e.value%1000);
+   label(c,time,0,-36,25,0xfff0f0ee,digits);
+   // Minimal sub-dial.
+   p.setShader(new RadialGradient(-4,48,42,new int[]{0xff24282c,0xff111417},null,Shader.TileMode.CLAMP));p.setStyle(Paint.Style.FILL);c.drawCircle(0,61,34,p);p.setShader(null);
+   stroke(0xff42484d,1);c.drawCircle(0,61,34,p);
+   for(int i=0;i<30;i++){c.save();c.rotate(i*12,0,61);line(c,0,31,0,i%5==0?36:33,0xff777e83,i%5==0?1.2f:.7f);c.restore();}
+   for(int i=0;i<6;i++){double a=i*Math.PI/3;label(c,String.valueOf(i==0?30:i*5),(float)(23*Math.sin(a)),(float)(64-23*Math.cos(a)),8,0xff9ca2a6,face);}
+   c.save();c.rotate(e.value/1800000f*360,0,61);line(c,0,61,0,38,0xffd5d8da,1.5f);c.restore();
+   // Main hand with a restrained warm accent and counterweight.
+   c.save();c.rotate((e.value%60000)/60000f*360);
+   line(c,0,17,0,-125,0xff765337,4.2f);line(c,0,15,0,-124,gold,1.8f);line(c,0,17,0,29,0xffb98a5b,2.4f);c.restore();
+   circle(c,0,0,8,0xff654b35);circle(c,0,0,5,gold);circle(c,-1.5f,-1.5f,1.5f,0xffffe7c7);
+   c.restore();
+   // Controls: understated, consistent circular buttons.
+   c.save();c.translate(cx,by);c.scale(scale,scale);
+   drawButton(c,-95,0,0,false);drawButton(c,0,0,1,e.running);drawButton(c,95,0,2,false);
+   if(lap>=0)label(c,String.format(Locale.US,"КРУГ  %02d:%02d.%03d",lap/60000,lap/1000%60,lap%1000),0,-57,12,0xffaeb3b7,medium);
+   c.restore();
+   postInvalidateOnAnimation();
+  }
+  @Override public boolean onTouchEvent(android.view.MotionEvent m){
+   float x=m.getX(),y=m.getY();
+   switch(m.getActionMasked()){
+    case MotionEvent.ACTION_DOWN:downX=x;downY=y;held=false;if(Math.abs(x-cx)<130*scale&&Math.abs(y-cy)<150*scale)h.postDelayed(hold,2000);return true;
+    case MotionEvent.ACTION_MOVE:if(Math.hypot(x-downX,y-downY)>20)h.removeCallbacks(hold);return true;
+    case MotionEvent.ACTION_UP:h.removeCallbacks(hold);if(!held&&Math.abs(y-by)<40*scale){float xx=(x-cx)/scale;if(Math.abs(xx)<40)e.toggle(now());else if(Math.abs(xx-95)<35){e.reset();lap=-1;}else if(Math.abs(xx+95)<35&&e.running){e.tick(now());lap=e.value;}}return true;
+    case MotionEvent.ACTION_CANCEL:h.removeCallbacks(hold);return true;
+   }
+   return true;
+  }
  }
 }
