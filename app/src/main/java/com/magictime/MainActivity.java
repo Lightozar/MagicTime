@@ -6,8 +6,8 @@ public class MainActivity extends Activity implements SensorEventListener {
  @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);getWindow().setStatusBarColor(Color.BLACK);getWindow().setNavigationBarColor(Color.BLACK);sm=(SensorManager)getSystemService(SENSOR_SERVICE);prox=sm.getDefaultSensor(Sensor.TYPE_PROXIMITY);dial=new Dial();setContentView(dial);}
  @Override protected void onResume(){super.onResume();if(prox!=null)sm.registerListener(this,prox,SensorManager.SENSOR_DELAY_NORMAL);}
  @Override protected void onPause(){super.onPause();sm.unregisterListener(this);e.cancel();}
- public void onAccuracyChanged(Sensor s,int a){} public void onSensorChanged(SensorEvent s){e.proximity(s.values[0]<Math.min(5f,s.sensor.getMaximumRange()),now());}
- @Override public boolean onKeyDown(int k,KeyEvent ev){if(k==KeyEvent.KEYCODE_VOLUME_UP||k==KeyEvent.KEYCODE_VOLUME_DOWN){if(ev.getRepeatCount()==0){if(k==KeyEvent.KEYCODE_VOLUME_DOWN)e.cancel();else if(e.arm()&&feedback){Vibrator v=(Vibrator)getSystemService(VIBRATOR_SERVICE);if(v!=null)v.vibrate(35);}}return true;}return super.onKeyDown(k,ev);}
+ public void onAccuracyChanged(Sensor s,int a){} public void onSensorChanged(SensorEvent s){e.proximity(s.values[0]<Math.min(5f,s.sensor.getMaximumRange()),now());if(dial!=null)dial.invalidate();}
+ @Override public boolean onKeyDown(int k,KeyEvent ev){if(k==KeyEvent.KEYCODE_VOLUME_UP||k==KeyEvent.KEYCODE_VOLUME_DOWN){if(ev.getRepeatCount()==0){if(k==KeyEvent.KEYCODE_VOLUME_DOWN)e.cancel();else if(e.arm()&&feedback){Vibrator v=(Vibrator)getSystemService(VIBRATOR_SERVICE);if(v!=null)v.vibrate(35);}if(dial!=null)dial.invalidate();}return true;}return super.onKeyDown(k,ev);}
  @Override public boolean onKeyUp(int k,KeyEvent ev){return k==24||k==25||super.onKeyUp(k,ev);}
  int dp(float v){return Math.round(v*getResources().getDisplayMetrics().density);}
  void settings(){
@@ -35,7 +35,7 @@ public class MainActivity extends Activity implements SensorEventListener {
   Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.SUBPIXEL_TEXT_FLAG);
   final Typeface face=Typeface.create("sans-serif",Typeface.NORMAL);
   final Typeface medium=Typeface.create("sans-serif-medium",Typeface.NORMAL);
-  final Typeface digits=Typeface.MONOSPACE;
+  final Typeface digits=Typeface.create("monospace",Typeface.NORMAL);
   final int gold=0xffd9a66f;
   float scale,cx,cy,by,downX,downY;
   boolean held=false;
@@ -46,6 +46,16 @@ public class MainActivity extends Activity implements SensorEventListener {
   void circle(Canvas c,float x,float y,float r,int color){fill(color);c.drawCircle(x,y,r,p);}
   void line(Canvas c,float x,float y,float x2,float y2,int color,float width){stroke(color,width);c.drawLine(x,y,x2,y2,p);}
   void label(Canvas c,String s,float x,float y,float size,int color,Typeface type){fill(color);p.setTypeface(type);p.setTextSize(size);p.setTextAlign(Paint.Align.CENTER);p.setSubpixelText(true);c.drawText(s,x,y,p);}
+  // Draw each glyph in a fixed cell. The decimal display therefore never
+  // shifts horizontally when a digit changes.
+  void fixedDigits(Canvas c,String s,float x,float y,float size,int color){
+   fill(color);p.setTypeface(digits);p.setTextSize(size);p.setTextAlign(Paint.Align.CENTER);
+   p.setSubpixelText(false);
+   float cell=p.measureText("0");
+   float left=x-(cell*s.length())/2f+cell/2f;
+   for(int i=0;i<s.length();i++) c.drawText(s.substring(i,i+1),left+i*cell,y,p);
+   p.setSubpixelText(true);
+  }
   void round(Canvas c,float l,float t,float r,float b,float radius,int color){fill(color);c.drawRoundRect(l,t,r,b,radius,radius,p);}
   void drawButton(Canvas c,float x,float y,int kind,boolean active){
    fill(0xff141619);p.setShader(new LinearGradient(x-20,y-25,x+20,y+28,0xff292d31,0xff111315,Shader.TileMode.CLAMP));c.drawCircle(x,y,25,p);p.setShader(null);
@@ -78,8 +88,12 @@ public class MainActivity extends Activity implements SensorEventListener {
    // Stable digital readout: fixed monospace glyph widths and fixed center anchor.
    round(c,-91,-67,91,-22,12,0x99101418);
    stroke(0x553f454b,.8f);c.drawRoundRect(-91,-67,91,-22,12,12,p);
-   String time=String.format(Locale.US,"%02d:%02d.%03d",e.value/60000,e.value/1000%60,e.value%1000);
-   label(c,time,0,-36,25,0xfff0f0ee,digits);
+   // Keep the stopwatch's internal clock at millisecond precision, but
+   // refresh the visible digits in stable 10 ms steps like a physical stopwatch.
+   // The final target is still shown exactly when the correction completes.
+   long shown=e.value;
+   String time=String.format(Locale.US,"%02d:%02d.%03d",shown/60000,shown/1000%60,shown%1000);
+   fixedDigits(c,time,0,-36,26,0xfff4f1eb);
    // Minimal sub-dial.
    p.setShader(new RadialGradient(-4,48,42,new int[]{0xff24282c,0xff111417},null,Shader.TileMode.CLAMP));p.setStyle(Paint.Style.FILL);c.drawCircle(0,61,34,p);p.setShader(null);
    stroke(0xff42484d,1);c.drawCircle(0,61,34,p);
@@ -96,14 +110,16 @@ public class MainActivity extends Activity implements SensorEventListener {
    drawButton(c,-95,0,0,false);drawButton(c,0,0,1,e.running);drawButton(c,95,0,2,false);
    if(lap>=0)label(c,String.format(Locale.US,"КРУГ  %02d:%02d.%03d",lap/60000,lap/1000%60,lap%1000),0,-57,12,0xffaeb3b7,medium);
    c.restore();
-   postInvalidateOnAnimation();
+   // Keep the frame loop alive only while the stopwatch is moving. A permanent
+   // invalidation loop wastes power and can introduce unnecessary scheduling jitter.
+   if(e.running||e.rewinding) postInvalidateOnAnimation();
   }
   @Override public boolean onTouchEvent(android.view.MotionEvent m){
    float x=m.getX(),y=m.getY();
    switch(m.getActionMasked()){
     case MotionEvent.ACTION_DOWN:downX=x;downY=y;held=false;if(Math.abs(x-cx)<130*scale&&Math.abs(y-cy)<150*scale)h.postDelayed(hold,2000);return true;
     case MotionEvent.ACTION_MOVE:if(Math.hypot(x-downX,y-downY)>20)h.removeCallbacks(hold);return true;
-    case MotionEvent.ACTION_UP:h.removeCallbacks(hold);if(!held&&Math.abs(y-by)<40*scale){float xx=(x-cx)/scale;if(Math.abs(xx)<40)e.toggle(now());else if(Math.abs(xx-95)<35){e.reset();lap=-1;}else if(Math.abs(xx+95)<35&&e.running){e.tick(now());lap=e.value;}}return true;
+    case MotionEvent.ACTION_UP:h.removeCallbacks(hold);if(!held&&Math.abs(y-by)<40*scale){float xx=(x-cx)/scale;if(Math.abs(xx)<40)e.toggle(now());else if(Math.abs(xx-95)<35){e.reset();lap=-1;}else if(Math.abs(xx+95)<35&&e.running){e.tick(now());lap=e.value;}invalidate();}return true;
     case MotionEvent.ACTION_CANCEL:h.removeCallbacks(hold);return true;
    }
    return true;
